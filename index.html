@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://graph.microsoft.com https://login.microsoftonline.com https://*.1drv.com https://*.sharepoint.com https://*.microsoftpersonalcontent.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://www.googleapis.com">
 <title>Cerebro</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
@@ -43,7 +43,7 @@ textarea{width:100%;min-height:68vh;font:14px/1.5 ui-monospace,Menlo,Consolas,mo
 <body>
 <main id="view"></main>
 <nav id="nav"></nav>
-<script src="od.js"></script>
+<script src="gd.js"></script>
 <script>
 const CATS={cerebro:['Cerebro','🧠','#5e5ce6'],memoria:['Memoria','💾','#30b0c7'],reglas:['Reglas','📏','#ff9f0a'],skills:['Skills','🛠️','#34c759']};
 const TABS=[['hoy','Hoy','📅'],...Object.entries(CATS).map(([k,v])=>[k,v[0],v[1]]),['buscar','Buscar','🔍']];
@@ -92,7 +92,7 @@ function render(){
   nav.hidden=!root;
   if(!root){
     const ok=true;
-    view.innerHTML=`<h1 class="big">Cerebro</h1><button class="hero" id="pick"><small>Primer paso</small><b>${ok?'Conecta tu OneDrive':'Abre este archivo en Chrome o Edge en un ordenador'}</b></button><p class="empty">Tus archivos se quedan en tu OneDrive.</p>`;return}
+    view.innerHTML=`<h1 class="big">Cerebro</h1><button class="hero" id="pick"><small>Primer paso</small><b>${ok?'Conecta tu Google Drive':'Abre este archivo en Chrome o Edge en un ordenador'}</b></button><p class="empty">Tus archivos se quedan en tu Google Drive.</p>`;return}
   if(tab==='hoy'){
     const d=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
     view.innerHTML=`<p class="date">${d}</p><h1 class="big">Hoy</h1>${files[0]?`<button class="hero" data-i="0"><small>Último cambio</small><b>${esc(files[0].title)}</b></button>`:''}<h2 class="sec">Recientes</h2>${rows(files.slice(1,9))}<div class="top"><button id="reload">Actualizar</button><button id="pick">Cambiar carpeta</button></div>`;return}
@@ -160,7 +160,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
 
 (async()=>{
-  try{root=await OD.resume()}catch(e){alert(e.message)}
+  try{root=await GD.resume()}catch(e){alert(e.message)}
   if(!root)return render();
   if(await root.queryPermission({mode:'readwrite'})==='granted')return load().catch(e=>{alert(e.message);root=null;render()});
   nav.hidden=true;
