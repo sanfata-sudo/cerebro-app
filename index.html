@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://graph.microsoft.com https://login.microsoftonline.com https://*.1drv.com https://*.sharepoint.com https://*.microsoftpersonalcontent.com">
+<title>Cerebro</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%235e5ce6'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle'%3E%F0%9F%A7%A0%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--tx:#000;--sub:#6e6e73;--line:#e3e3e8;--ac:#007aff;--bar:rgba(249,249,249,.85)}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--tx:#fff;--sub:#98989f;--line:#2c2c2e;--ac:#0a84ff;--bar:rgba(22,22,23,.85)}}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx);padding:env(safe-area-inset-top) 0 100px}
+main{max-width:760px;margin:auto;padding:0 16px}
+h1.big{font-size:34px;letter-spacing:-.5px;margin:28px 0 14px}
+h2.sec{font-size:22px;margin:26px 0 10px}
+.date{font-size:13px;font-weight:600;color:var(--sub);text-transform:uppercase;margin-top:24px}.date+h1{margin-top:0}
+.hero{border-radius:20px;padding:120px 20px 20px;color:#fff;background:linear-gradient(150deg,#5e5ce6,#bf5af2 60%,#ff375f);box-shadow:0 10px 30px rgba(94,92,230,.35);width:100%;border:0;text-align:left;font:inherit;cursor:pointer}
+.hero small{font-weight:700;opacity:.8;text-transform:uppercase;font-size:13px;display:block}.hero b{font-size:26px;display:block;line-height:1.15}
+.list{background:var(--card);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.row:last-child{border:0}.row:active{background:var(--line)}
+.ico{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-size:26px;flex:none}
+.txt{flex:1;min-width:0}.txt div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.txt small{color:var(--sub);font-size:13px}
+.pill{background:var(--bg);color:var(--ac);font-weight:700;font-size:14px;border-radius:20px;padding:4px 16px;border:0;cursor:pointer}
+input[type=search],input[type=text]{width:100%;font:inherit;padding:9px 14px;border:0;border-radius:11px;background:var(--card);color:var(--tx);margin-bottom:12px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:var(--bar);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:110px;background:none;border:0;color:var(--sub);font:10px -apple-system,"Segoe UI",sans-serif;cursor:pointer}
+nav button span{display:block;font-size:23px;filter:grayscale(1);opacity:.6}
+nav button.on{color:var(--ac)}nav button.on span{filter:none;opacity:1}
+.top{display:flex;justify-content:space-between;padding:14px 0}.top button{background:none;border:0;color:var(--ac);font:inherit;cursor:pointer}
+article{background:var(--card);border-radius:14px;padding:18px;overflow-wrap:break-word}
+article>*{margin-bottom:10px}article h1{font-size:26px}article h2{font-size:21px}article h3{font-size:18px}
+article pre{background:var(--bg);padding:12px;border-radius:10px;overflow:auto;font-size:13px}article code{font:14px ui-monospace,Menlo,Consolas,monospace}
+article li{margin-left:20px}article a{color:var(--ac)}
+textarea{width:100%;min-height:68vh;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:14px;border:0;border-radius:14px;background:var(--card);color:var(--tx)}
+.empty{color:var(--sub);text-align:center;padding:30px}
+</style>
+</head>
+<body>
+<main id="view"></main>
+<nav id="nav"></nav>
+<script src="od.js"></script>
+<script>
+const CATS={cerebro:['Cerebro','🧠','#5e5ce6'],memoria:['Memoria','💾','#30b0c7'],reglas:['Reglas','📏','#ff9f0a'],skills:['Skills','🛠️','#34c759']};
+const TABS=[['hoy','Hoy','📅'],...Object.entries(CATS).map(([k,v])=>[k,v[0],v[1]]),['buscar','Buscar','🔍']];
+const SKIP=new Set(['node_modules','.git','__pycache__','.venv','venv','.Trash','plugins','cache','file-history']);
+let root=null,files=[],tab='hoy',current=null,dirty=false;
+const view=document.getElementById('view'),nav=document.getElementById('nav');
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+
+function db(mode,fn){return new Promise((ok,ko)=>{const r=indexedDB.open('cerebro',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>ko(r.error);
+  r.onsuccess=()=>{const q=fn(r.result.transaction('k',mode).objectStore('k'));q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)}})}
+
+function category(p){const l=p.toLowerCase();
+  if(/(^|\/)skills\//.test(l))return'skills';
+  if(/(^|\/)memory\/|memoria/.test(l))return'memoria';
+  if(/(^|\/)rules\/|claude\.md$|reglas/.test(l))return'reglas';
+  return'cerebro'}
+
+async function walk(dir,prefix,out){
+  for await(const [name,h] of dir.entries()){
+    if(h.kind==='directory'){if(!SKIP.has(name))await walk(h,prefix+name+'/',out)}
+    else if(/\.(md|markdown|txt)$/i.test(name))out.push({path:prefix+name,handle:h})}
+  return out}
+
+async function load(){
+  view.innerHTML='<p class="empty">Cargando…</p>';
+  const found=await walk(root,'',[]);
+  await Promise.all(found.map(async f=>{const file=await f.handle.getFile();
+    f.text=file.size<1e6?await file.text():'';f.big=file.size>=1e6;f.time=file.lastModified;meta(f)}));
+  files=found.sort((a,b)=>b.time-a.time);render()}
+
+function meta(f){const m=f.text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  const get=k=>m&&(m[1].match(new RegExp('^'+k+':\\s*(.+)$','m'))||[])[1];
+  const parts=f.path.split('/'),file=parts.pop();
+  f.cat=category(f.path);
+  f.title=get('name')||(/^SKILL\.md$/i.test(file)?parts.pop():file.replace(/\.\w+$/,''));
+  f.desc=get('description')||(f.text.replace(m?m[0]:'','').split('\n').find(x=>x.trim()&&!x.startsWith('#'))||f.path).slice(0,120)}
+
+function rows(list){if(!list.length)return'<p class="empty">No hay nada aquí todavía.</p>';
+  return'<div class="list">'+list.map(f=>{const c=CATS[f.cat];return`<button class="row" data-i="${files.indexOf(f)}"><span class="ico" style="background:${c[2]}22">${c[1]}</span><span class="txt"><div>${esc(f.title)}</div><div><small>${esc(f.desc)}</small></div></span><span class="pill">ABRIR</span></button>`}).join('')+'</div>'}
+
+function render(){
+  current=null;dirty=false;
+  nav.innerHTML=root?TABS.map(t=>`<button data-tab="${t[0]}" class="${t[0]===tab?'on':''}"><span>${t[2]}</span>${t[1]}</button>`).join(''):'';
+  nav.hidden=!root;
+  if(!root){
+    const ok=true;
+    view.innerHTML=`<h1 class="big">Cerebro</h1><button class="hero" id="pick"><small>Primer paso</small><b>${ok?'Conecta tu OneDrive':'Abre este archivo en Chrome o Edge en un ordenador'}</b></button><p class="empty">Tus archivos se quedan en tu OneDrive.</p>`;return}
+  if(tab==='hoy'){
+    const d=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+    view.innerHTML=`<p class="date">${d}</p><h1 class="big">Hoy</h1>${files[0]?`<button class="hero" data-i="0"><small>Último cambio</small><b>${esc(files[0].title)}</b></button>`:''}<h2 class="sec">Recientes</h2>${rows(files.slice(1,9))}<div class="top"><button id="reload">Actualizar</button><button id="pick">Cambiar carpeta</button></div>`;return}
+  if(tab==='buscar'){
+    view.innerHTML='<h1 class="big">Buscar</h1><input type="search" id="q" placeholder="Notas, reglas, skills…"><div id="res"></div>';
+    const q=document.getElementById('q');
+    q.oninput=()=>{const t=norm(q.value.trim());document.getElementById('res').innerHTML=t?rows(files.filter(f=>norm(f.path+' '+f.title+' '+f.text).includes(t)).slice(0,60)):''};
+    q.focus();return}
+  const list=files.filter(f=>f.cat===tab).sort((a,b)=>a.title.localeCompare(b.title,'es'));
+  view.innerHTML=`<h1 class="big">${CATS[tab][0]}</h1>${tab==='cerebro'?'<div class="top"><button id="new">＋ Nueva nota</button></div>':''}${rows(list)}`}
+
+function inline(s){return esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')
+  .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')}
+function md(t){let out='',code=null;
+  for(const l of t.replace(/\r/g,'').split('\n')){
+    if(l.startsWith('```')){if(code===null)code=[];else{out+='<pre><code>'+esc(code.join('\n'))+'</code></pre>';code=null}continue}
+    if(code!==null){code.push(l);continue}
+    let m;
+    if(m=l.match(/^(#{1,6})\s+(.*)/)){const n=Math.min(m[1].length,3);out+=`<h${n}>${inline(m[2])}</h${n}>`}
+    else if(m=l.match(/^\s*(?:[-*]|\d+\.)\s+(.*)/))out+='<li>'+inline(m[1])+'</li>';
+    else if(l.trim())out+='<p>'+inline(l)+'</p>'}
+  if(code!==null)out+='<pre><code>'+esc(code.join('\n'))+'</code></pre>';
+  return out}
+
+function open(f){current=f;dirty=false;
+  view.innerHTML=`<div class="top"><button id="back">‹ Atrás</button>${f.big?'':'<button id="edit">Editar</button>'}</div><p><small>${esc(f.path)}</small></p><article>${f.big?'Archivo demasiado grande para abrirlo aquí.':md(f.text)}</article>`;scrollTo(0,0)}
+
+async function edit(){const f=current;
+  const file=await f.handle.getFile();f.text=await file.text();f.time=file.lastModified;
+  view.innerHTML='<div class="top"><button id="cancel">Cancelar</button><button id="save"><b>Guardar</b></button></div><textarea id="ed" spellcheck="false"></textarea>';
+  const ed=document.getElementById('ed');ed.value=f.text;ed.oninput=()=>dirty=true}
+
+async function save(){const f=current,text=document.getElementById('ed').value;
+  try{
+    if((await f.handle.getFile()).lastModified!==f.time&&!confirm('El archivo ha cambiado desde que lo abriste (¿OneDrive?). ¿Sobrescribirlo?'))return;
+    const w=await f.handle.createWritable();await w.write(text);await w.close();
+    f.text=text;f.time=(await f.handle.getFile()).lastModified;meta(f);dirty=false;open(f)
+  }catch(e){alert('No se ha podido guardar: '+e.message)}}
+
+async function create(){const name=(prompt('Nombre de la nota')||'').trim().replace(/[\\/:*?"<>|]/g,'-');if(!name)return;
+  try{
+    const dir=await root.getDirectoryHandle('notas',{create:true});
+    const path='notas/'+name+'.md';
+    let f=files.find(x=>x.path.toLowerCase()===path.toLowerCase());
+    if(!f){let h,exists=true;try{h=await dir.getFileHandle(name+'.md')}catch(e){exists=false;h=await dir.getFileHandle(name+'.md',{create:true})}
+      if(!exists){const w=await h.createWritable();await w.write('# '+name+'\n\n');await w.close()}
+      const file=await h.getFile();f={path,handle:h,text:await file.text(),time:file.lastModified};meta(f);files.unshift(f)}
+    current=f;await edit()
+  }catch(e){alert('No se ha podido crear: '+e.message)}}
+
+async function pick(){try{root=await showDirectoryPicker({mode:'readwrite'});await db('readwrite',s=>s.put(root,'root')).catch(()=>{});tab='hoy';await load()}catch(e){if(e.name!=='AbortError'){root=null;render();alert(e.message)}}}
+
+const leave=()=>!dirty||confirm('Hay cambios sin guardar. ¿Descartarlos?');
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tab){if(leave()){tab=b.dataset.tab;render()}}
+  else if(b.dataset.i!==undefined)open(files[+b.dataset.i]);
+  else if(b.id==='pick')pick();
+  else if(b.id==='reload')load();
+  else if(b.id==='back')render();
+  else if(b.id==='edit')edit();
+  else if(b.id==='cancel'){if(leave())open(current)}
+  else if(b.id==='save')save();
+  else if(b.id==='new')create();
+  else if(b.id==='resume'){if(await root.requestPermission({mode:'readwrite'})==='granted')load()}});
+addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
+
+(async()=>{
+  try{root=await OD.resume()}catch(e){alert(e.message)}
+  if(!root)return render();
+  if(await root.queryPermission({mode:'readwrite'})==='granted')return load().catch(e=>{alert(e.message);root=null;render()});
+  nav.hidden=true;
+  view.innerHTML='<h1 class="big">Cerebro</h1><button class="hero" id="resume"><small>Bienvenido de nuevo</small><b>Toca para abrir tu carpeta</b></button><div class="top"><button id="pick">Elegir otra carpeta</button></div>';
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"name": "Cerebro", "short_name": "Cerebro", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#f2f2f7", "theme_color": "#5e5ce6", "lang": "es", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}
