@@ -1,6 +1,7 @@
 // Acceso a Google Drive con la misma interfaz que una carpeta local.
 const GD=(()=>{
 const API='https://www.googleapis.com/drive/v3/files',UP='https://www.googleapis.com/upload/drive/v3/files',FOLDER='application/vnd.google-apps.folder';
+const CLIENT='206438494679-bhikjn620rj4l5n52qsh2a3g6m1tn42q.apps.googleusercontent.com';
 const ls=localStorage,redirect=location.origin+location.pathname.replace(/index\.html$/,'');
 
 // Google no da sesiones largas a una web sin servidor: el permiso dura 1 hora.
@@ -64,7 +65,7 @@ async function restore(){if(!ls.draft)return;const d=JSON.parse(ls.draft);
   delete ls.draft}
 
 window.showDirectoryPicker=async()=>{
-  const cid=(prompt('Id. de cliente de Google',ls.cid||'')||'').trim();
+  const cid=CLIENT;
   const path=cid&&(prompt('Carpeta de tu Google Drive (por ejemplo: cerebro)',ls.path||'cerebro')||'').trim().replace(/^\/+|\/+$/g,'');
   if(!path)throw new DOMException('cancelado','AbortError');
   if(cid!==ls.cid)delete ls.tok;
@@ -78,6 +79,7 @@ return{async resume(){
     if(h.has('error'))alert('Google ha rechazado el acceso: '+h.get('error'));
     else if(h.get('state')===ls.state)ls.tok=JSON.stringify({a:h.get('access_token'),x:Date.now()+(+h.get('expires_in')-60)*1000});
     delete ls.state}
+  ls.cid=CLIENT;
   if(!(ls.cid&&ls.path&&ls.tok))return null;
   const d=await folder(ls.path);await restore();return d}}
 })();
